@@ -1,5 +1,5 @@
-import "@fontsource-variable/unbounded";
-import "@fontsource-variable/onest";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/golos-text";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -7,12 +7,7 @@ import type { ReactNode } from "react";
 import { LANGS } from "@/content/types";
 import { SITE_URL } from "@/content/site";
 import { isLang } from "@/lib/i18n";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import { LeadProvider } from "@/components/Lead";
-import Motion from "@/components/Motion";
-import Cursor from "@/components/Cursor";
-import Curtain from "@/components/Curtain";
 import Consent from "@/components/Consent";
 
 export const dynamicParams = false;
@@ -22,7 +17,7 @@ export function generateStaticParams() {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "yan-si.io", template: "%s | yan-si.io" },
+  title: { default: "makeitpro.io", template: "%s | makeitpro.io" },
   icons: { icon: "/icon.svg" },
 };
 
@@ -37,18 +32,10 @@ export default async function LangLayout({ children, params }: { children: React
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
       <body>
-        <a href="#main" className="skip">
-          {lang === "uk" ? "До змісту" : "Skip to content"}
-        </a>
         <LeadProvider lang={lang}>
-          <Header lang={lang} />
-          <main id="main">{children}</main>
-          <Footer lang={lang} />
+          {children}
           <Consent lang={lang} />
         </LeadProvider>
-        <Motion />
-        <Cursor />
-        <Curtain />
       </body>
     </html>
   );

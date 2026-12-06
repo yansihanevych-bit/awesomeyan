@@ -14,7 +14,7 @@ export const legal: L<Record<LegalKey, LegalDoc>> = {
       title: "Privacy Policy",
       updated: "Last updated: January 2026",
       sections: [
-        { h: "1. Introduction", p: ["We at yan-si.io (“Company,” “we,” or “us”) respect your privacy and are committed to protecting your personal data. This privacy policy explains how we collect, use, disclose, and safeguard your information when you visit our website and use our services."] },
+        { h: "1. Introduction", p: ["We at makeitpro.io (“Company,” “we,” or “us”) respect your privacy and are committed to protecting your personal data. This privacy policy explains how we collect, use, disclose, and safeguard your information when you visit our website and use our services."] },
         { h: "2. Information We Collect", p: ["Personal Data: Name, email, phone, company, project details.", "Automatically Collected: IP address, browser type, pages visited.", "Cookies: We use cookies to enhance your experience."] },
         { h: "3. Use of Your Information", p: ["To provide and maintain our services", "To respond to your inquiries", "To send promotional communications", "To improve and optimize our website", "To analyze usage patterns", "To comply with legal obligations"] },
         { h: "4. Disclosure of Your Information", p: ["We do not sell your personal information. We may share information with service providers and law enforcement if required by law."] },
@@ -57,7 +57,7 @@ export const legal: L<Record<LegalKey, LegalDoc>> = {
       title: "Політика конфіденційності",
       updated: "Востаннє оновлено: січень 2026",
       sections: [
-        { h: "1. Вступ", p: ["Ми, yan-si.io («Компанія», «ми»), поважаємо вашу приватність і прагнемо захищати ваші персональні дані. Ця політика конфіденційності пояснює, як ми збираємо, використовуємо, розкриваємо та захищаємо вашу інформацію під час відвідування нашого сайту та використання наших послуг."] },
+        { h: "1. Вступ", p: ["Ми, makeitpro.io («Компанія», «ми»), поважаємо вашу приватність і прагнемо захищати ваші персональні дані. Ця політика конфіденційності пояснює, як ми збираємо, використовуємо, розкриваємо та захищаємо вашу інформацію під час відвідування нашого сайту та використання наших послуг."] },
         { h: "2. Яку інформацію ми збираємо", p: ["Персональні дані: Ім'я, email, телефон, компанія, деталі проєкту.", "Збирається автоматично: IP-адреса, тип браузера, відвідані сторінки.", "Файли cookie: Ми використовуємо файли cookie для покращення вашого досвіду використання сайту."] },
         { h: "3. Використання вашої інформації", p: ["Для надання та підтримки наших послуг", "Для відповіді на ваші запити", "Для надсилання рекламних повідомлень", "Для покращення та оптимізації нашого сайту", "Для аналізу патернів використання", "Для дотримання юридичних зобов'язань"] },
         { h: "4. Розкриття вашої інформації", p: ["Ми не продаємо вашу персональну інформацію. Ми можемо передавати інформацію постачальникам послуг та правоохоронним органам, якщо цього вимагає закон."] },

@@ -1,6 +1,6 @@
 import type { Accent, L } from "./types";
 
-export type CaseCategory = "marketing" | "development" | "websites" | "video" | "industries";
+export type CaseCategory = "marketing" | "development" | "websites" | "industries";
 
 export interface CaseItem {
   slug: string;
@@ -19,8 +19,8 @@ export interface CaseItem {
 }
 
 export const caseCategories: L<Record<CaseCategory, string>> = {
-  en: { marketing: "Marketing", development: "Development", websites: "Websites", video: "AI Video", industries: "Industries" },
-  uk: { marketing: "Маркетинг", development: "Розробка", websites: "Сайти", video: "AI Video", industries: "Галузі" },
+  en: { marketing: "Marketing", development: "Development", websites: "Websites", industries: "Industries" },
+  uk: { marketing: "Маркетинг", development: "Розробка", websites: "Сайти", industries: "Галузі" },
 };
 
 export const cases: CaseItem[] = [

@@ -1,4 +1,6 @@
-# YanSi — new website (Next.js 16)
+# MAKEITPRO — makeitpro.io (Next.js 16)
+
+**Made by Pro Humans. Performed by AI.**
 
 Redesign built from scratch per the brief. Sitemap and texts are carried over 1:1 from the current site
 (yansi-tech.vercel.app); design, layout and code are new.
@@ -68,3 +70,20 @@ Only `transform` / `opacity` / `clip-path` are animated. `prefers-reduced-motion
 
 ## Analytics
 `NEXT_PUBLIC_GTM_ID` → GTM is injected only after the visitor accepts cookies. A `generate_lead` event is pushed to `dataLayer` on successful submit.
+
+## Brand: Made by Humans. Performed by AI.
+Narrative copy lives in `content/brand.ts` (hero, philosophy, founder, capabilities, process, vision, mission, About page).
+**Founder photo:** put the portrait at `public/media/founder.jpg` and set `FOUNDER_PHOTO = "/media/founder.jpg"` in `content/brand.ts` (rendered black-and-white with a soft rim light; until then an editorial placeholder is shown).
+
+## FAQ on every page
+Every page renders an FAQ block plus `FAQPage` JSON-LD. Service/industry FAQs are generated from the page data (`content/faq.ts → detailFaq`), other pages use `pageFaq` / `postFaq`.
+
+## Free tools
+`/utm-generator`, `/google-ads-generator`, `/calculator` (project-cost wizard → `/api/lead` with `mode: "calc"`), ROMI calculator on the home page.
+
+## Hidden prototype: Niche Radar
+`/niche-radar` and `/uk/niche-radar` — reachable by direct link only (not in menus, footer, sitemap or robots.txt; `noindex, nofollow` meta + `X-Robots-Tag` header).
+- Route lives outside the `(site)` route group, so it shares fonts/tokens/analytics but not the site header/footer.
+- Demo data and all business rules: `content/niche-radar.demo.ts` (replace with API responses later). Copy: `content/niche-radar.i18n.ts`.
+- Colours come only from site tokens (`app/[lang]/niche-radar/radar.css` maps roles to tokens; light theme derived with `color-mix`).
+- Demo access: anna@demo.shop / ihor@demo.shop / maryna@demo.shop (demo123), admin@radar.app / admin.

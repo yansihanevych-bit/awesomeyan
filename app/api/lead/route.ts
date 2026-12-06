@@ -22,11 +22,11 @@ export async function POST(req: Request) {
   // honeypot
   if (body.company_site) return NextResponse.json({ ok: true });
 
-  const mode = body.mode === "call" ? "call" : "touch";
-  const need = mode === "call" ? ["name", "phone", "day", "time"] : ["name", "email", "phone", "idea", "budget"];
+  const mode = body.mode === "call" ? "call" : body.mode === "calc" ? "calc" : "touch";
+  const need = mode === "call" ? ["name", "phone", "day", "time"] : mode === "calc" ? ["name", "email", "phone"] : ["name", "email", "phone", "idea", "budget"];
   const missing = need.filter((k) => !String(body[k] ?? "").trim());
   if (missing.length) return NextResponse.json({ ok: false, error: "missing", fields: missing }, { status: 422 });
-  if (mode === "touch" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(body.email))) return NextResponse.json({ ok: false, error: "email" }, { status: 422 });
+  if (mode !== "call" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(body.email))) return NextResponse.json({ ok: false, error: "email" }, { status: 422 });
 
   const utm = (body.utm && typeof body.utm === "object" ? body.utm : {}) as Record<string, string>;
   const lead = {
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   };
 
   const lines = [
-    `<b>${mode === "call" ? "📞 Book a Call" : "✉️ Get in Touch"}</b>${lead.service ? " · " + esc(lead.service) : ""}`,
+    `<b>${mode === "call" ? "📞 Book a Call" : mode === "calc" ? "🧮 Project cost calculator" : "✉️ Get in Touch"}</b>${lead.service ? " · " + esc(lead.service) : ""}`,
     `👤 ${esc(lead.name)}`,
     lead.email && `📧 ${esc(lead.email)}`,
     lead.phone && `📱 ${esc(lead.phone)}`,
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          from: LEAD_EMAIL_FROM || "yan-si.io <leads@yan-si.io>",
+          from: LEAD_EMAIL_FROM || "makeitpro.io <leads@yan-si.io>",
           to: LEAD_EMAIL_TO.split(","),
           reply_to: lead.email || undefined,
           subject: `${mode === "call" ? "Book a Call" : "New lead"}: ${lead.name}${lead.service ? " — " + lead.service : ""}`,

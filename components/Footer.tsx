@@ -7,6 +7,8 @@ import { href } from "@/lib/i18n";
 import { LeadButton } from "./Lead";
 import { Lines } from "./ui";
 import { LangSwitch } from "./Header";
+import FooterCta from "./FooterCta";
+import { brandLine } from "@/content/brand";
 
 export default function Footer({ lang }: { lang: Lang }) {
   const u = ui[lang];
@@ -14,6 +16,7 @@ export default function Footer({ lang }: { lang: Lang }) {
     <footer className="ftr">
       <div className="ftr__glow" aria-hidden="true" />
       <div className="wrap">
+        <FooterCta>
         <div className="ftr__cta">
           <Lines lines={u.footerCta} className="h2" as="p" />
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }} data-reveal="">
@@ -23,6 +26,7 @@ export default function Footer({ lang }: { lang: Lang }) {
             </LeadButton>
           </div>
         </div>
+        </FooterCta>
 
         <div className="ftr__cols">
           <div>
@@ -91,13 +95,10 @@ export default function Footer({ lang }: { lang: Lang }) {
             </ul>
           </div>
           <div>
-            <h6>YanSi</h6>
+            <h6>MAKEITPRO</h6>
             <ul>
               <li>
                 <Link href={href(lang, "about")}>{u.nav.about}</Link>
-              </li>
-              <li>
-                <Link href={href(lang, "videoproduction")}>{u.nav.video}</Link>
               </li>
               <li>
                 <Link href={href(lang, "cases")}>{u.nav.portfolio}</Link>
@@ -109,7 +110,13 @@ export default function Footer({ lang }: { lang: Lang }) {
                 <Link href={href(lang, "contact")}>{u.nav.contact}</Link>
               </li>
               <li>
-                <Link href={href(lang, "calculator")}>ROMI</Link>
+                <Link href={href(lang, "utm-generator")}>{lang === "uk" ? "UTM-генератор" : "UTM Generator"}</Link>
+              </li>
+              <li>
+                <Link href={href(lang, "google-ads-generator")}>{lang === "uk" ? "Генератор Google Ads" : "Google Ads Generator"}</Link>
+              </li>
+              <li>
+                <Link href={href(lang, "calculator")}>{lang === "uk" ? "Калькулятор вартості" : "Cost calculator"}</Link>
               </li>
             </ul>
             <div style={{ marginTop: 26 }}>
@@ -119,12 +126,12 @@ export default function Footer({ lang }: { lang: Lang }) {
         </div>
       </div>
       <div className="ftr__word" aria-hidden="true" data-parallax="0.08">
-        YanSi
+        MAKEITPRO
       </div>
       <div className="wrap">
         <div className="ftr__bar">
           <span>
-            yan-si.io · © {new Date().getFullYear()} · {u.rights}
+            {brandLine[lang]} · © {new Date().getFullYear()} · {u.rights}
           </span>
           <nav aria-label="Legal">
             <Link href={href(lang, legalPaths.privacy)}>{u.legal.privacy}</Link>

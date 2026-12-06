@@ -20,7 +20,7 @@ export function meta(lang: Lang, path: string, title: string, description: strin
       title,
       description,
       url,
-      siteName: "yan-si.io",
+      siteName: "makeitpro.io",
       locale: lang === "uk" ? "uk_UA" : "en_US",
       type: "website",
     },

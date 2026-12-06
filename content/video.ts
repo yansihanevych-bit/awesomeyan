@@ -21,7 +21,7 @@ export const reels: Reel[] = [
 
 export const video = {
   en: {
-    seoTitle: "AI Video | AI-Powered Creative by YanSi",
+    seoTitle: "AI Video | AI-Powered Creative by MAKEITPRO",
     seoDescription: "Create high-impact AI video for ads, social media, products and brands. AI-powered creative designed for speed, scale and performance.",
     eyebrow: "AI VIDEO",
     title: ["AI video", "built to perform."],
@@ -57,12 +57,12 @@ export const video = {
       ],
     },
     scaling: { eyebrow: "Creative scaling", title: "One idea. Infinite possibilities.", lede: "AI allows us to scale creative exploration before and after production.", steps: ["One idea", "10 hooks", "5 visual directions", "3 formats", "Multiple ads", "Performance data", "New iterations"] },
-    human: { eyebrow: "AI + Human", title: "AI generates possibilities. We create the direction.", ai: { t: "AI brings", items: ["Speed", "Scale", "Experimentation", "Variations", "Visual generation"] }, us: { t: "YanSi brings", items: ["Strategy", "Creative direction", "Storytelling", "Art direction", "Brand", "Performance"] }, result: "Better creative" },
+    human: { eyebrow: "AI + Human", title: "AI generates possibilities. We create the direction.", ai: { t: "AI brings", items: ["Speed", "Scale", "Experimentation", "Variations", "Visual generation"] }, us: { t: "MAKEITPRO brings", items: ["Strategy", "Creative direction", "Storytelling", "Art direction", "Brand", "Performance"] }, result: "Better creative" },
     work: { eyebrow: "Featured work", title: "Welcome to the new way of making video." },
     loop: { title: "AI makes creative faster. Performance makes it smarter.", steps: ["Create", "Launch", "Measure", "Learn", "Generate", "Test"], note: "The loop never stops." },
     why: {
-      eyebrow: "Why YanSi",
-      title: "Why AI Video with YanSi?",
+      eyebrow: "Why MAKEITPRO",
+      title: "Why AI Video with MAKEITPRO?",
       items: [
         { t: "AI-native", d: "AI is the foundation of the workflow, not an added feature." },
         { t: "Marketing-first", d: "We start with the business goal, audience and distribution channel." },
@@ -75,7 +75,7 @@ export const video = {
     final: { title: "What will you create with AI?", lede: "Bring us an idea, a product, a campaign or just a question. We'll turn it into something worth watching." },
   },
   uk: {
-    seoTitle: "AI Video | AI-креатив від YanSi",
+    seoTitle: "AI Video | AI-креатив від MAKEITPRO",
     seoDescription: "AI-відео для реклами, соцмереж, продуктів і брендів. Креатив на базі AI, створений для швидкості, масштабу й результату.",
     eyebrow: "AI VIDEO",
     title: ["AI video", "built to perform."],
@@ -111,12 +111,12 @@ export const video = {
       ],
     },
     scaling: { eyebrow: "Масштабування креативу", title: "Одна ідея. Безмежні можливості.", lede: "AI дозволяє нам масштабувати креативне дослідження — і до, і після виробництва.", steps: ["Одна ідея", "10 гачків", "5 візуальних напрямків", "3 формати", "Кілька реклам", "Дані про результати", "Нові ітерації"] },
-    human: { eyebrow: "AI + людина", title: "AI генерує можливості. Ми створюємо напрямок.", ai: { t: "AI дає", items: ["Швидкість", "Масштаб", "Експериментування", "Варіації", "Візуальну генерацію"] }, us: { t: "YanSi дає", items: ["Стратегію", "Креативний напрямок", "Сторітелінг", "Арт-дирекшн", "Бренд", "Перформанс"] }, result: "Кращий креатив" },
+    human: { eyebrow: "AI + людина", title: "AI генерує можливості. Ми створюємо напрямок.", ai: { t: "AI дає", items: ["Швидкість", "Масштаб", "Експериментування", "Варіації", "Візуальну генерацію"] }, us: { t: "MAKEITPRO дає", items: ["Стратегію", "Креативний напрямок", "Сторітелінг", "Арт-дирекшн", "Бренд", "Перформанс"] }, result: "Кращий креатив" },
     work: { eyebrow: "Наші роботи", title: "Ласкаво просимо у новий спосіб створення відео." },
     loop: { title: "AI робить креатив швидшим. Результати роблять його розумнішим.", steps: ["Створення", "Запуск", "Вимірювання", "Висновки", "Генерація", "Тестування"], note: "Цикл ніколи не зупиняється." },
     why: {
-      eyebrow: "Чому YanSi",
-      title: "Чому AI Video саме з YanSi?",
+      eyebrow: "Чому MAKEITPRO",
+      title: "Чому AI Video саме з MAKEITPRO?",
       items: [
         { t: "AI-нативність", d: "AI — основа процесу, а не додаткова функція." },
         { t: "Маркетинг у пріоритеті", d: "Ми починаємо з бізнес-мети, аудиторії та каналу дистрибуції." },

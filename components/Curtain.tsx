@@ -59,7 +59,7 @@ export default function Curtain() {
   return (
     <div ref={el} className="curtain" aria-hidden="true">
       <span className="curtain__logo">
-        Yan<span style={{ fontWeight: 300 }}>Si</span>
+        MakeIt<span style={{ fontWeight: 300 }}>Pro</span>
       </span>
     </div>
   );

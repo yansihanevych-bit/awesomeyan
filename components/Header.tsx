@@ -93,8 +93,8 @@ export default function Header({ lang }: { lang: Lang }) {
     <>
       <header className={`hdr${scrolled ? " is-scrolled" : ""}${hidden && !menu && !mobile ? " is-hidden" : ""}${mobile ? " is-open" : ""}`}>
         <div className="wrap hdr__in">
-          <Link href={href(lang)} className="logo" aria-label="YanSi — home">
-            Yan<i>Si</i>
+          <Link href={href(lang)} className="logo" aria-label="MAKEITPRO — home">
+            MakeIt<i>Pro</i>
             <b aria-hidden="true" />
           </Link>
 
@@ -115,8 +115,8 @@ export default function Header({ lang }: { lang: Lang }) {
               </button>
             </div>
             <div className="nav__item">
-              <Link href={href(lang, "videoproduction")} className={"nav__link nav__link--ai" + (isActive("videoproduction") ? " is-active" : "")}>
-                <span>{u.nav.video}</span>
+              <Link href={href(lang, "ai-development-services")} className={"nav__link nav__link--ai" + (isActive("ai-development-services") ? " is-active" : "")}>
+                <span>{u.nav.aiDev}</span>
               </Link>
             </div>
             {(
@@ -169,21 +169,9 @@ export default function Header({ lang }: { lang: Lang }) {
                   </ul>
                 </div>
               ))}
-              <Link href={href(lang, "videoproduction")} className="mega__feat" tabIndex={menu === "services" ? 0 : -1} data-cursor={u.view}>
-                <span className="orb" aria-hidden="true" />
-                <span className="mono" style={{ color: "rgba(255,255,255,.8)" }}>
-                  New
-                </span>
-                <span className="h3" style={{ marginTop: 8, fontWeight: 700 }}>
-                  AI Video
-                </span>
-                <span className="small" style={{ color: "rgba(255,255,255,.8)", marginTop: 8 }}>
-                  {lang === "uk" ? "AI-відео, яке зупиняє скрол — для реклами, соцмереж і брендів." : "Scroll-stopping AI video for ads, social and brands."}
-                </span>
-              </Link>
             </div>
             <div className="mega__foot">
-              <span>{lang === "uk" ? "19 напрямків — одна команда, один контур зростання." : "19 disciplines — one team, one growth loop."}</span>
+              <span>{lang === "uk" ? "18 напрямків — одна команда, один контур зростання." : "18 disciplines — one team, one growth loop."}</span>
               <Link className="link-u" href={href(lang, "services")} style={{ color: "var(--fg)" }} tabIndex={menu === "services" ? 0 : -1}>
                 {u.allServices} <Arrow className="" />
               </Link>
@@ -250,8 +238,8 @@ export default function Header({ lang }: { lang: Lang }) {
                   </div>
                 ))}
                 <div className="mnav__group">
-                  <Link href={href(lang, "services")} style={{ color: "var(--fg)" }}>
-                    {u.allServices} →
+                  <Link href={href(lang, "services")} className="link-u" style={{ color: "var(--fg)" }}>
+                    {u.allServices} <Arrow className="" />
                   </Link>
                 </div>
               </div>
@@ -274,9 +262,9 @@ export default function Header({ lang }: { lang: Lang }) {
             </div>
           </li>
           <li>
-            <Link className="mnav__row" href={href(lang, "videoproduction")}>
-              <span className="grad" style={{ fontWeight: 700 }}>
-                {u.nav.video}
+            <Link className="mnav__row" href={href(lang, "ai-development-services")}>
+              <span className="grad" style={{ fontWeight: 800 }}>
+                {u.nav.aiDev}
               </span>
             </Link>
           </li>

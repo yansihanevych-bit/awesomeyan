@@ -96,7 +96,7 @@ export default function Motion() {
       (entries) =>
         entries.forEach((en) => {
           if (en.isIntersecting) {
-            en.target.classList.add("is-in");
+            en.target.setAttribute("data-in", "");
             io.unobserve(en.target);
           }
         }),
@@ -112,7 +112,7 @@ export default function Motion() {
           el.style.setProperty("--d", `${(i % 6) * 0.08}s`);
         });
       });
-      document.querySelectorAll("[data-reveal]:not(.is-in), [data-lines]:not(.is-in)").forEach((el) => io.observe(el));
+      document.querySelectorAll("[data-reveal]:not([data-in]), [data-lines]:not([data-in])").forEach((el) => io.observe(el));
 
       if (reduced()) {
         document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = (el as HTMLElement).dataset.count!));

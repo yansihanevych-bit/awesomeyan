@@ -1,6 +1,6 @@
 import type { L } from "./types";
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://yan-si.io";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://makeitpro.io";
 
 export const contacts = {
   phone: "+380 68 208 08 35",
@@ -18,7 +18,7 @@ export const contacts = {
 /** Interface strings */
 export const ui = {
   en: {
-    nav: { about: "About", services: "Services", industries: "Industries", video: "AI VIDEO", portfolio: "Portfolio", blog: "Blog", contact: "Contact" },
+    nav: { about: "About", services: "Services", industries: "Industries", video: "AI VIDEO", aiDev: "AI Development", tools: "Free tools", portfolio: "Portfolio", blog: "Blog", contact: "Contact" },
     groups: { marketing: "Marketing", development: "Development", websites: "Websites on", industry: "Industries" },
     bookCall: "Book a Call",
     getInTouch: "Get in Touch",
@@ -38,7 +38,7 @@ export const ui = {
     getQuote: "Get a quote",
     menu: "Menu",
     close: "Close",
-    footerCta: ["Let's build something", "impossible to ignore"],
+    footerCta: ["Have an idea worth", "bringing to life?"],
     rights: "All rights reserved",
     legal: { privacy: "Privacy Policy", terms: "Terms & Conditions", cookies: "Cookies Policy" },
     detail: {
@@ -92,7 +92,7 @@ export const ui = {
     cookie: { text: "We use cookies for analytics and to improve the site.", accept: "Accept", decline: "Only necessary", more: "Cookies Policy" },
   },
   uk: {
-    nav: { about: "Про мене", services: "Послуги", industries: "Галузі", video: "AI VIDEO", portfolio: "Портфоліо", blog: "Блог", contact: "Контакти" },
+    nav: { about: "Про мене", services: "Послуги", industries: "Галузі", video: "AI VIDEO", aiDev: "AI-розробка", tools: "Інструменти", portfolio: "Портфоліо", blog: "Блог", contact: "Контакти" },
     groups: { marketing: "Маркетинг", development: "Розробка", websites: "Сайти на", industry: "Галузі" },
     bookCall: "Забронювати дзвінок",
     getInTouch: "Зв'язатися",
@@ -112,7 +112,7 @@ export const ui = {
     getQuote: "Отримати пропозицію",
     menu: "Меню",
     close: "Закрити",
-    footerCta: ["Створімо щось,", "що неможливо ігнорувати"],
+    footerCta: ["Маєте ідею, яку варто", "втілити в життя?"],
     rights: "Усі права захищені",
     legal: { privacy: "Політика конфіденційності", terms: "Умови надання послуг", cookies: "Політика cookies" },
     detail: {

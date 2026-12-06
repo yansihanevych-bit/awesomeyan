@@ -4,6 +4,8 @@ import { legal, legalPaths, type LegalKey } from "@/content/legal";
 import { ui } from "@/content/site";
 import { href } from "@/lib/i18n";
 import { PageHero } from "./ui";
+import FaqSection from "./FaqSection";
+import { pageFaq } from "@/content/faq";
 
 export default function LegalPage({ lang, keys, title, crumb }: { lang: Lang; keys: LegalKey[]; title: string; crumb: string }) {
   return (
@@ -45,6 +47,7 @@ export default function LegalPage({ lang, keys, title, crumb }: { lang: Lang; ke
           </div>
         </div>
       </section>
+      <FaqSection lang={lang} items={pageFaq.legal[lang]} />
     </>
   );
 }

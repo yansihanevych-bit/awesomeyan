@@ -6,7 +6,8 @@ import { siblings } from "@/lib/content";
 import { href } from "@/lib/i18n";
 import { meta } from "@/lib/seo";
 import { Eyebrow, Lines, PageHero, abbr } from "./ui";
-import { Faq } from "./Cards";
+import FaqSection from "./FaqSection";
+import { detailFaq } from "@/content/faq";
 import { LeadButton } from "./Lead";
 import { Arrow } from "./icons";
 
@@ -28,7 +29,7 @@ export default function DetailPage({ entry, lang }: { entry: Entry; lang: Lang }
     "@type": "Service",
     name: d.t,
     description: d.lede,
-    provider: { "@type": "Organization", name: "yan-si.io", url: "https://yan-si.io" },
+    provider: { "@type": "Organization", name: "makeitpro.io", url: "https://makeitpro.io" },
     areaServed: "Worldwide",
   };
 
@@ -209,16 +210,7 @@ export default function DetailPage({ entry, lang }: { entry: Entry; lang: Lang }
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="section">
-        <div className="wrap split">
-          <div>
-            <Eyebrow>{u.detail.faq}</Eyebrow>
-            <Lines lines={[s.faqTitle]} />
-          </div>
-          <Faq items={s.faq} />
-        </div>
-      </section>
+      <FaqSection lang={lang} items={[...detailFaq(entry, lang), ...(isInd ? [] : s.faq.slice(0, 2))]} />
 
       {/* others */}
       <section className="section--tight" style={{ borderTop: "1px solid var(--line)" }}>

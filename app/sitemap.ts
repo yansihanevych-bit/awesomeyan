@@ -18,6 +18,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "contact",
     "policies",
     "calculator",
+    "utm-generator",
+    "google-ads-generator",
     ...Object.values(legalPaths),
     ...allEntries.map((e) => e.path),
     ...cases.map((c) => `cases/${c.slug}`),

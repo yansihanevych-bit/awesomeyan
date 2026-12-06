@@ -1,9 +1,9 @@
-import "@fontsource-variable/unbounded";
-import "@fontsource-variable/onest";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/golos-text";
 import "./globals.css";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "404 — yan-si.io", robots: { index: false } };
+export const metadata: Metadata = { title: "404 — makeitpro.io", robots: { index: false } };
 
 /** Branded 404 for any unmatched URL (bilingual: the language isn't known here) */
 export default function GlobalNotFound() {
@@ -12,8 +12,8 @@ export default function GlobalNotFound() {
       <body>
         <section className="nf">
           <div style={{ display: "grid", gap: 26, justifyItems: "center" }}>
-            <a href="/" className="logo" aria-label="YanSi">
-              Yan<i>Si</i>
+            <a href="/" className="logo" aria-label="MAKEITPRO">
+              MakeIt<i>Pro</i>
               <b aria-hidden="true" />
             </a>
             <div className="nf__code grad-anim">404</div>
