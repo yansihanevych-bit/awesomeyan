@@ -130,6 +130,18 @@ export function weekRange(w: number): [Date, Date] {
 /* ---------- business rules ---------- */
 export const price = (n: number) => (n === 0 ? 0 : Math.min(29 + Math.max(0, n - 3) * 5, 59));
 
+/* ---------- limited offer: −50% on the base package (first 3 niches) for the current month ---------- */
+export const BASE = 29;
+export const PROMO_OFF = 0.5;
+/** the offer runs until the end of the current calendar month (a rolling “this month” offer) */
+export const promoEnds = (now = new Date()) => new Date(now.getFullYear(), now.getMonth() + 1, 1);
+/** first day of next month = next monthly charge */
+export const nextCharge = promoEnds;
+/** price for the current month with the offer applied */
+export const promoPrice = (n: number) => (n === 0 ? 0 : price(n) - BASE * PROMO_OFF);
+/** amount charged now from the balance when the client goes from n to n+1 niches */
+export const unlockCharge = (n: number) => promoPrice(n + 1) - promoPrice(n);
+
 export function margin(p: number) {
   return (p - p * 0.3 - 4 - p * 0.029 - 0.3) / p;
 }
@@ -172,6 +184,15 @@ export function teaser(niche: NicheKey, w: number) {
 }
 
 /* ---------- clients ---------- */
+export type TxKind = "topup" | "monthly" | "niche" | "credit";
+export interface Tx {
+  id: string;
+  date: string; // ISO
+  kind: TxKind;
+  amount: number; // + top-up, − charge
+  niche?: NicheKey;
+  promo?: boolean;
+}
 export interface Client {
   id: string;
   name: L<string>;
@@ -179,12 +200,28 @@ export interface Client {
   email: string;
   password: string;
   niches: NicheKey[];
+  balance: number;
+  tx: Tx[];
+  autoRenew: boolean;
+  notify: { issue: boolean; offers: boolean };
+}
+
+/** billing history relative to today so the demo never looks stale */
+function demoTx(id: string, niches: number, topups: [number, number][]): Tx[] {
+  const now = new Date();
+  const d = (monthShift: number, day: number) => new Date(now.getFullYear(), now.getMonth() + monthShift, day, 10).toISOString();
+  const list: Tx[] = [
+    ...topups.map(([shift, amount], i) => ({ id: `${id}-t${i}`, date: d(shift, 27), kind: "topup" as const, amount })),
+    { id: `${id}-m1`, date: d(-1, 1), kind: "monthly", amount: -price(niches) },
+    { id: `${id}-m0`, date: d(0, 1), kind: "monthly", amount: -promoPrice(niches), promo: true },
+  ];
+  return list.sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export const DEMO_CLIENTS: Client[] = [
-  { id: "anna", name: { en: "Anna", uk: "Анна" }, shop: "Cozy Paws Store", email: "anna@demo.shop", password: "demo123", niches: ["pets", "home", "kitchen"] },
-  { id: "ihor", name: { en: "Ihor", uk: "Ігор" }, shop: "GearNest", email: "ihor@demo.shop", password: "demo123", niches: ["gadgets", "auto", "sport", "office"] },
-  { id: "maryna", name: { en: "Maryna", uk: "Марина" }, shop: "Glow Lab", email: "maryna@demo.shop", password: "demo123", niches: ["beauty", "health"] },
+  { id: "anna", name: { en: "Anna", uk: "Анна" }, shop: "Cozy Paws Store", email: "anna@demo.shop", password: "demo123", niches: ["pets", "home", "kitchen"], balance: 42, tx: demoTx("anna", 3, [[-2, 50], [-1, 35]]), autoRenew: true, notify: { issue: true, offers: true } },
+  { id: "ihor", name: { en: "Ihor", uk: "Ігор" }, shop: "GearNest", email: "ihor@demo.shop", password: "demo123", niches: ["gadgets", "auto", "sport", "office"], balance: 3.5, tx: demoTx("ihor", 4, [[-2, 70]]), autoRenew: true, notify: { issue: true, offers: false } },
+  { id: "maryna", name: { en: "Maryna", uk: "Марина" }, shop: "Glow Lab", email: "maryna@demo.shop", password: "demo123", niches: ["beauty", "health"], balance: 20, tx: demoTx("maryna", 2, [[-2, 40], [-1, 23.5]]), autoRenew: false, notify: { issue: true, offers: true } },
 ];
 export const ADMIN = { email: "admin@radar.app", password: "admin" };
 

@@ -1,7 +1,7 @@
 import type { Lang } from "@/content/types";
 import { brand } from "@/content/brand";
 import { home } from "@/content/home";
-import { ui } from "@/content/site";
+import { ui, SITE_URL } from "@/content/site";
 import { pageFaq } from "@/content/faq";
 import { meta } from "@/lib/seo";
 import { PageHero } from "@/components/ui";
@@ -28,6 +28,7 @@ export default async function About({ params }: P) {
     mainEntity: {
       "@type": "Person",
       name: "Yan",
+      image: `${SITE_URL}/media/founder.jpg`,
       jobTitle: lang === "uk" ? "Стратег із digital-маркетингу та зростання" : "Digital marketing and growth strategist",
       worksFor: { "@type": "Organization", name: "MAKEITPRO", slogan: "Made by Pro Humans. Performed by AI." },
       sameAs: ["https://www.linkedin.com/in/yansicmo/"],

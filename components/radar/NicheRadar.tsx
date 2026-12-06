@@ -15,6 +15,10 @@ import {
   nicheSeries,
   opportunities,
   price,
+  promoEnds,
+  promoPrice,
+  nextCharge,
+  unlockCharge,
   rowsFor,
   stateShares,
   teaser,
@@ -22,10 +26,13 @@ import {
   type Client,
   type NicheKey,
   type Row,
+  type Tx,
 } from "@/content/niche-radar.demo";
 import { LineChart, Spark, type Series } from "./charts";
 
 type Mode = "login" | "client" | "admin" | "mech";
+type Page = "dash" | "billing" | "settings";
+type T = (typeof nr)["en"];
 type Auth = { role: "client"; id: string } | { role: "admin" } | null;
 
 const MINUS = "−";
@@ -49,7 +56,26 @@ function useFmt(lang: Lang) {
       return `${day.format(a)} – ${day.format(b)}`;
     };
     const weekShort = (w: number) => day.format(weekRange(w)[0]);
-    return { money: (n: number) => money.format(n), compact: (n: number) => compact.format(n), num: (n: number) => num.format(n), pct, share, week, weekShort };
+    const money2 = new Intl.NumberFormat(loc, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const longDate = new Intl.DateTimeFormat(loc, { day: "numeric", month: "long", year: "numeric" });
+    const shortDate = new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", year: "numeric" });
+    /** whole dollars without cents, otherwise two decimals */
+    const fm = (n: number) => (Math.abs(n - Math.round(n)) < 0.001 ? money.format(Math.round(n)) : money2.format(n));
+    const signed = (n: number) => (n > 0 ? "+" : n < 0 ? MINUS : "") + money2.format(Math.abs(n));
+    return {
+      money: (n: number) => money.format(n),
+      money2: (n: number) => money2.format(n),
+      fm,
+      signed,
+      date: (d: Date | string) => longDate.format(new Date(d)),
+      dateShort: (d: Date | string) => shortDate.format(new Date(d)),
+      compact: (n: number) => compact.format(n),
+      num: (n: number) => num.format(n),
+      pct,
+      share,
+      week,
+      weekShort,
+    };
   }, [lang]);
 }
 
@@ -94,27 +120,166 @@ function Modal({ title, onClose, children, closeLabel }: { title: string; onClos
   );
 }
 
+/* ---------------- limited-offer bar ---------------- */
+function useCountdown() {
+  const [left, setLeft] = useState<{ d: number; h: number } | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const ms = Math.max(0, promoEnds().getTime() - Date.now());
+      setLeft({ d: Math.floor(ms / 864e5), h: Math.floor((ms % 864e5) / 36e5) });
+    };
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return left;
+}
+
+function OfferBar({ lang, onCta }: { lang: Lang; onCta?: () => void }) {
+  const t = nr[lang];
+  const f = useFmt(lang);
+  const left = useCountdown();
+  return (
+    <div className="nr-offer" role="note">
+      <span className="nr-offer__tag">{t.offer.tag}</span>
+      <b className="nr-offer__text">{t.offer.text}</b>
+      <span className="nr-offer__price">{t.offer.price(f.fm(promoPrice(3)), f.fm(price(3)))}</span>
+      {left && <span className="nr-offer__timer">{t.offer.ends(left.d, left.h)}</span>}
+      {onCta && (
+        <button className="nr-offer__cta" onClick={onCta}>
+          {t.offer.cta} ›
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- top-up modal ---------------- */
+function TopUpModal({ lang, need, onPay, onClose }: { lang: Lang; need?: number; onPay: (amount: number) => void; onClose: () => void }) {
+  const t = nr[lang];
+  const f = useFmt(lang);
+  const presets = [25, 50, 100];
+  const initial = need ? Math.max(5, Math.ceil(need)) : 50;
+  const [val, setVal] = useState(String(initial));
+  const amount = Number(val.replace(",", "."));
+  const ok = Number.isFinite(amount) && amount >= 5 && amount <= 1000;
+  return (
+    <Modal title={t.topup.title} onClose={onClose} closeLabel={t.close}>
+      {need ? <p className="nr-note">{t.buy.short(f.money2(need))}</p> : null}
+      <div className="nr-presets" role="group" aria-label={t.topup.amount}>
+        {[...(need && !presets.includes(initial) ? [initial] : []), ...presets].map((p) => (
+          <button key={p} className="nr-filter" aria-pressed={amount === p} onClick={() => setVal(String(p))}>
+            {f.fm(p)}
+          </button>
+        ))}
+      </div>
+      <label className="nr-field">
+        <span>{t.topup.amount}</span>
+        <input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value.replace(/[^\d.,]/g, ""))} aria-invalid={!ok || undefined} aria-describedby="nr-topup-hint" />
+      </label>
+      <p id="nr-topup-hint" className={ok ? "nr-muted nr-small" : "nr-error"}>
+        {t.topup.min}
+      </p>
+      <button className="nr-btn" disabled={!ok} onClick={() => ok && onPay(Math.round(amount * 100) / 100)}>
+        {t.topup.pay(ok ? f.money2(amount) : "")}
+      </button>
+      <p className="nr-muted nr-small">{t.topup.note}</p>
+    </Modal>
+  );
+}
+
 /* ---------------- root app ---------------- */
 export default function NicheRadar({ lang }: { lang: Lang }) {
   const t = nr[lang];
   const f = useFmt(lang);
   const [mode, setMode] = useState<Mode>("login");
+  const [page, setPage] = useState<Page>("dash");
   const [auth, setAuth] = useState<Auth>(null);
-  const [clients, setClients] = useState<Client[]>(() => DEMO_CLIENTS.map((c) => ({ ...c, niches: [...c.niches] })));
+  const [clients, setClients] = useState<Client[]>(() => DEMO_CLIENTS.map((c) => ({ ...c, niches: [...c.niches], tx: [...c.tx], notify: { ...c.notify } })));
   const [clientId, setClientId] = useState("anna");
   const [adminSel, setAdminSel] = useState("anna");
   const [viewAs, setViewAs] = useState(false);
   const [week, setWeek] = useState(WEEKS - 1);
   const [q, setQ] = useState("");
-
+  const [menu, setMenu] = useState(false);
+  const [topup, setTopup] = useState<{ need?: number; then?: NicheKey } | null>(null);
+  const [toast, setToast] = useState("");
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const client = clients.find((c) => c.id === clientId)!;
-  const setNiches = useCallback((id: string, niches: NicheKey[]) => setClients((cs) => cs.map((c) => (c.id === id ? { ...c, niches } : c))), []);
+  const update = useCallback((id: string, fn: (c: Client) => Client) => setClients((cs) => cs.map((c) => (c.id === id ? fn(c) : c))), []);
+  const setNiches = useCallback((id: string, niches: NicheKey[]) => update(id, (c) => ({ ...c, niches })), [update]);
+  const say = useCallback((m: string) => {
+    setToast(m);
+    window.setTimeout(() => setToast((cur) => (cur === m ? "" : cur)), 4000);
+  }, []);
+  const txId = () => "tx" + Date.now() + Math.floor(Math.random() * 1000);
+
+  /** pay from balance and open the niche; returns the missing amount if the balance is short */
+  const unlock = (id: string, k: NicheKey): number => {
+    const c = clients.find((x) => x.id === id)!;
+    const charge = unlockCharge(c.niches.length);
+    if (charge > c.balance + 1e-9) return charge - c.balance;
+    update(id, (x) => ({
+      ...x,
+      niches: [...x.niches, k],
+      balance: Math.round((x.balance - charge) * 100) / 100,
+      tx: charge > 0 ? [{ id: txId(), date: new Date().toISOString(), kind: "niche", amount: -charge, niche: k, promo: x.niches.length < 3 } as Tx, ...x.tx] : x.tx,
+    }));
+    say(t.buy.done(nicheName(k, lang)));
+    return 0;
+  };
+
+  const payTopup = (amount: number) => {
+    const then = topup?.then;
+    const c = client;
+    const nextBalance = Math.round((c.balance + amount) * 100) / 100;
+    const charge = then ? unlockCharge(c.niches.length) : 0;
+    update(c.id, (x) => {
+      let y: Client = { ...x, balance: nextBalance, tx: [{ id: txId(), date: new Date().toISOString(), kind: "topup", amount } as Tx, ...x.tx] };
+      if (then && charge <= nextBalance + 1e-9 && !x.niches.includes(then)) {
+        y = {
+          ...y,
+          niches: [...y.niches, then],
+          balance: Math.round((nextBalance - charge) * 100) / 100,
+          tx: charge > 0 ? [{ id: txId() + "n", date: new Date().toISOString(), kind: "niche", amount: -charge, niche: then, promo: x.niches.length < 3 } as Tx, ...y.tx] : y.tx,
+        };
+      }
+      return y;
+    });
+    setTopup(null);
+    say(then && charge <= nextBalance ? t.buy.done(nicheName(then, lang)) : t.topup.done(f.money2(amount)));
+  };
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menuRef.current?.contains(e.target as Node)) setMenu(false);
+    };
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", close);
+    return () => (window.removeEventListener("mousedown", close), window.removeEventListener("keydown", close));
+  }, [menu]);
 
   const goMode = (m: Mode) => {
     setViewAs(false);
+    setPage("dash");
+    setMenu(false);
     if (m === "client" && auth?.role !== "client") setClientId(clientId || "anna");
     setMode(m);
+    window.scrollTo({ top: 0 });
+  };
+  const goPage = (p: Page) => {
+    setPage(p);
+    setMenu(false);
+    window.scrollTo({ top: 0 });
+  };
+  const signOut = () => {
+    setAuth(null);
+    setMenu(false);
+    setPage("dash");
+    setViewAs(false);
+    setMode("login");
     window.scrollTo({ top: 0 });
   };
 
@@ -126,15 +291,24 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
         : mode === "mech"
           ? Object.entries(t.sections.mech)
           : [];
-  const scrollTo = (id: string) => document.getElementById("nr-" + id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  const smooth = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
+  const scrollTo = (id: string) => {
+    const go = () => document.getElementById("nr-" + id)?.scrollIntoView({ behavior: smooth(), block: "start" });
+    if (mode === "client" && page !== "dash") {
+      setPage("dash");
+      window.setTimeout(go, 60);
+    } else go();
+  };
+  const toOffer = () => {
+    if (mode !== "client") return goMode("client");
+    scrollTo(client.niches.length < NICHES.length ? "locked" : "overview");
+  };
 
   const initials = (c: Client) => c.name[lang].slice(0, 1) + c.shop.slice(0, 1);
 
   return (
     <div className="nr">
-      <div className="nr-proto" role="note">
-        {t.banner}
-      </div>
+      <OfferBar lang={lang} onCta={mode === "admin" || mode === "mech" ? undefined : toOffer} />
       <div className="nr-shell">
         <aside className="nr-side">
           <div className="nr-brand">
@@ -152,6 +326,18 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
               ))}
             </nav>
           )}
+          {mode === "client" && (
+            <nav className="nr-nav nr-nav--account" aria-label={t.account.menu}>
+              <span className="nr-label">{t.account.menu}</span>
+              <button className="nr-nav__a" aria-current={page === "billing" ? "page" : undefined} onClick={() => goPage("billing")}>
+                {t.account.balance}
+                <span className="nr-nav__meta nr-num">{f.money2(client.balance)}</span>
+              </button>
+              <button className="nr-nav__a" aria-current={page === "settings" ? "page" : undefined} onClick={() => goPage("settings")}>
+                {t.account.settings}
+              </button>
+            </nav>
+          )}
           <div className="nr-modes">
             <span className="nr-label">{t.mode}</span>
             <div className="nr-modes__list" role="group" aria-label={t.mode}>
@@ -161,6 +347,7 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
                 </button>
               ))}
             </div>
+            <p className="nr-protonote">{t.prototypeNote}</p>
             <a className="nr-tosite" href={lang === "uk" ? "/uk" : "/"}>
               ‹ {t.toSite}
             </a>
@@ -169,15 +356,15 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
 
         <div className="nr-main">
           <header className="nr-top">
-            {mode === "client" ? (
+            {mode === "client" && page === "dash" ? (
               <label className="nr-search">
                 <span className="sr-only">{t.search}</span>
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} />
               </label>
             ) : (
-              <span className="nr-top__title">{mode === "login" ? t.product : t.modes[mode]}</span>
+              <span className="nr-top__title">{mode === "login" ? t.product : mode === "client" ? t.pages[page === "dash" ? "dashboard" : page] : t.modes[mode]}</span>
             )}
-            {(mode === "client" || mode === "admin") && (
+            {((mode === "client" && page === "dash") || mode === "admin") && (
               <div className="nr-week" role="group" aria-label={t.week}>
                 <button className="nr-icon" onClick={() => setWeek((w) => Math.max(0, w - 1))} disabled={week === 0} aria-label={t.prevWeek}>
                   ‹
@@ -189,11 +376,40 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
               </div>
             )}
             {mode === "client" && (
-              <div className="nr-user">
-                <span className="nr-user__shop">{client.shop}</span>
-                <span className="nr-avatar" aria-hidden="true">
-                  {initials(client)}
-                </span>
+              <div className={"nr-user" + (page !== "dash" ? " nr-user--push" : "")} ref={menuRef}>
+                <button className={"nr-balance" + (client.balance < price(client.niches.length) ? " is-low" : "")} onClick={() => goPage("billing")} title={t.account.balance}>
+                  <span className="nr-balance__l">{t.account.balance}</span>
+                  <b className="nr-num">{f.money2(client.balance)}</b>
+                </button>
+                <button className="nr-balance__add" onClick={() => setTopup({})} aria-label={t.account.topUp}>
+                  +
+                </button>
+                <button className="nr-userbtn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+                  <span className="nr-user__shop">{client.shop}</span>
+                  <span className="nr-avatar" aria-hidden="true">
+                    {initials(client)}
+                  </span>
+                </button>
+                {menu && (
+                  <div className="nr-menu" role="menu" aria-label={t.account.menu}>
+                    <div className="nr-menu__head">
+                      <b>{client.name[lang]}</b>
+                      <span className="nr-muted nr-small">{client.email}</span>
+                    </div>
+                    <button role="menuitem" onClick={() => goPage("dash")}>
+                      {t.pages.dashboard}
+                    </button>
+                    <button role="menuitem" onClick={() => goPage("billing")}>
+                      {t.account.balance} <span className="nr-num nr-muted">{f.money2(client.balance)}</span>
+                    </button>
+                    <button role="menuitem" onClick={() => goPage("settings")}>
+                      {t.account.settings}
+                    </button>
+                    <button role="menuitem" className="nr-menu__out" onClick={signOut}>
+                      {t.account.signOut}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </header>
@@ -202,7 +418,7 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
             {viewAs && mode === "client" && (
               <div className="nr-viewas">
                 <span>{t.viewAs}</span>
-                <button className="nr-btn nr-btn--ghost" onClick={() => (setViewAs(false), setMode("admin"))}>
+                <button className="nr-btn nr-btn--ghost" onClick={() => (setViewAs(false), setPage("dash"), setMode("admin"))}>
                   {t.back}
                 </button>
               </div>
@@ -211,11 +427,31 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
               <Login
                 lang={lang}
                 clients={clients}
-                onClient={(id) => (setAuth({ role: "client", id }), setClientId(id), setMode("client"))}
+                onClient={(id) => (setAuth({ role: "client", id }), setClientId(id), setPage("dash"), setMode("client"))}
                 onAdmin={() => (setAuth({ role: "admin" }), setMode("admin"))}
               />
             )}
-            {mode === "client" && <ClientView key={client.id} lang={lang} client={client} week={week} q={q} onNiches={(n) => setNiches(client.id, n)} />}
+            {mode === "client" && page === "dash" && (
+              <ClientView
+                key={client.id}
+                lang={lang}
+                client={client}
+                week={week}
+                q={q}
+                onUnlock={(k) => unlock(client.id, k)}
+                onTopUp={(need, k) => setTopup({ need, then: k })}
+              />
+            )}
+            {mode === "client" && page === "billing" && (
+              <BillingView
+                lang={lang}
+                client={client}
+                onTopUp={() => setTopup({})}
+                onAutoRenew={(v) => update(client.id, (c) => ({ ...c, autoRenew: v }))}
+                onManage={() => scrollTo("locked")}
+              />
+            )}
+            {mode === "client" && page === "settings" && <SettingsView lang={lang} client={client} clients={clients} onSave={(fn) => update(client.id, fn)} onSaved={say} />}
             {mode === "admin" && (
               <AdminView
                 lang={lang}
@@ -224,13 +460,18 @@ export default function NicheRadar({ lang }: { lang: Lang }) {
                 week={week}
                 onSel={setAdminSel}
                 onNiches={setNiches}
+                onCredit={(id) => (update(id, (c) => ({ ...c, balance: Math.round((c.balance + 29) * 100) / 100, tx: [{ id: txId(), date: new Date().toISOString(), kind: "credit", amount: 29 } as Tx, ...c.tx] })), say(t.admin.credited))}
                 onAdd={(c) => (setClients((cs) => [...cs, c]), setAdminSel(c.id))}
-                onViewAs={(id) => (setClientId(id), setViewAs(true), setMode("client"), window.scrollTo({ top: 0 }))}
+                onViewAs={(id) => (setClientId(id), setViewAs(true), setPage("dash"), setMode("client"), window.scrollTo({ top: 0 }))}
               />
             )}
             {mode === "mech" && <Mechanics lang={lang} />}
           </main>
         </div>
+      </div>
+      {topup && <TopUpModal lang={lang} need={topup.need} onPay={payTopup} onClose={() => setTopup(null)} />}
+      <div className="nr-toast" role="status" aria-live="polite">
+        {toast}
       </div>
     </div>
   );
@@ -339,13 +580,26 @@ function CompBadge({ c, lang, short }: { c: ReturnType<typeof competition>; lang
 }
 
 /* ---------------- Client dashboard ---------------- */
-function ClientView({ lang, client, week, q, onNiches }: { lang: Lang; client: Client; week: number; q: string; onNiches: (n: NicheKey[]) => void }) {
+function ClientView({
+  lang,
+  client,
+  week,
+  q,
+  onUnlock,
+  onTopUp,
+}: {
+  lang: Lang;
+  client: Client;
+  week: number;
+  q: string;
+  onUnlock: (k: NicheKey) => number;
+  onTopUp: (need: number, k: NicheKey) => void;
+}) {
   const t = nr[lang];
   const f = useFmt(lang);
   const [filter, setFilter] = useState<NicheKey | "all">("all");
   const [picked, setPicked] = useState<string | null>(null);
   const [buying, setBuying] = useState<NicheKey | null>(null);
-  const [toast, setToast] = useState("");
   const open = client.niches;
   const active = filter === "all" ? open : open.includes(filter) ? [filter] : open;
   const products = PRODUCTS.filter((p) => active.includes(p.niche));
@@ -377,12 +631,14 @@ function ClientView({ lang, client, week, q, onNiches }: { lang: Lang; client: C
   const shares = stateShares(client.id + ":" + active.join(","));
   const locked = NICHES.filter((n) => !open.includes(n.key));
   const cur = price(open.length);
+  const charge = unlockCharge(open.length);
+  const short = Math.max(0, charge - client.balance);
+  const next = f.date(nextCharge());
 
   const buy = (k: NicheKey) => {
-    onNiches([...open, k]);
+    const missing = onUnlock(k);
     setBuying(null);
-    setToast(t.buy.done(nicheName(k, lang)));
-    setTimeout(() => setToast(""), 4000);
+    if (missing > 0) onTopUp(missing, k);
   };
 
   return (
@@ -391,7 +647,7 @@ function ClientView({ lang, client, week, q, onNiches }: { lang: Lang; client: C
         <div>
           <b>{client.name[lang]}</b> · {client.shop} · <span className="nr-muted">{f.week(week)}</span>
         </div>
-        <div className="nr-plan__right">{t.plan(open.length, NICHES.length, f.money(cur))}</div>
+        <div className="nr-plan__right">{open.length > 0 ? t.planPromo(open.length, NICHES.length, f.fm(promoPrice(open.length)), f.fm(cur), next) : t.plan(0, NICHES.length, f.money(0))}</div>
       </div>
 
       <div className="nr-filters" role="group" aria-label={t.allNiches}>
@@ -526,7 +782,7 @@ function ClientView({ lang, client, week, q, onNiches }: { lang: Lang; client: C
           <div className="nr-locked">
             {locked.map((n) => {
               const tz = teaser(n.key, week);
-              const free = open.length < 3;
+              const label = open.length === 0 ? t.locked.start(f.fm(promoPrice(1))) : open.length < 3 ? t.locked.free : t.locked.buy;
               return (
                 <div key={n.key} className="nr-lockcard">
                   <div className="nr-lockcard__preview" aria-hidden="true">
@@ -537,7 +793,7 @@ function ClientView({ lang, client, week, q, onNiches }: { lang: Lang; client: C
                   <b>{n.name[lang]}</b>
                   <span className="nr-small nr-muted">{tz.hot > 0 ? t.locked.teaserHot(tz.hot) : t.locked.teaserLeader(f.pct(tz.leaderGrowth))}</span>
                   <button className="nr-btn nr-btn--ghost" onClick={() => setBuying(n.key)}>
-                    {free ? t.locked.free : t.locked.buy}
+                    {label}
                   </button>
                 </div>
               );
@@ -548,11 +804,34 @@ function ClientView({ lang, client, week, q, onNiches }: { lang: Lang; client: C
 
       {buying && (
         <Modal title={t.buy.title(nicheName(buying, lang))} onClose={() => setBuying(null)} closeLabel={t.close}>
-          <p className="nr-big">{t.buy.newTotal(f.money(price(open.length + 1)), f.money(cur))}</p>
+          <dl className="nr-bill">
+            <div>
+              <dt>{t.buy.chargeNow}</dt>
+              <dd className="nr-num">{charge > 0 ? <b>{f.money2(charge)}</b> : <span>{t.buy.free}</span>}</dd>
+            </div>
+            <div>
+              <dt>{t.buy.thisMonth}</dt>
+              <dd className="nr-num">
+                <b>{f.fm(promoPrice(open.length + 1))}</b> <s className="nr-muted">{f.fm(price(open.length + 1))}</s>
+              </dd>
+            </div>
+            <div>
+              <dt>{t.buy.fromNext(next)}</dt>
+              <dd className="nr-num">
+                <span className="nr-muted">{f.fm(cur)} → </span>
+                {f.fm(price(open.length + 1))}
+                {t.admin.perMonth}
+              </dd>
+            </div>
+            <div>
+              <dt>{t.account.balance}</dt>
+              <dd className="nr-num">{short > 0 ? <span className="nr-down">{t.buy.short(f.money2(short))}</span> : t.buy.balanceAfter(f.money2(client.balance - charge))}</dd>
+            </div>
+          </dl>
           <p className="nr-muted nr-small">{t.buy.note}</p>
-          <div className="nr-row">
+          <div className="nr-row nr-wrap">
             <button className="nr-btn" onClick={() => buy(buying)}>
-              {t.buy.pay}
+              {short > 0 ? t.buy.topUpFirst : charge > 0 ? t.buy.pay : t.buy.unlockFree}
             </button>
             <button className="nr-btn nr-btn--ghost" onClick={() => setBuying(null)}>
               {t.buy.cancel}
@@ -560,9 +839,6 @@ function ClientView({ lang, client, week, q, onNiches }: { lang: Lang; client: C
           </div>
         </Modal>
       )}
-      <div className="nr-toast" role="status" aria-live="polite">
-        {toast}
-      </div>
     </div>
   );
 }
@@ -699,6 +975,7 @@ function AdminView({
   week,
   onSel,
   onNiches,
+  onCredit,
   onAdd,
   onViewAs,
 }: {
@@ -708,6 +985,7 @@ function AdminView({
   week: number;
   onSel: (id: string) => void;
   onNiches: (id: string, n: NicheKey[]) => void;
+  onCredit: (id: string) => void;
   onAdd: (c: Client) => void;
   onViewAs: (id: string) => void;
 }) {
@@ -735,7 +1013,7 @@ function AdminView({
     setFormErr(false);
     const pass = genPassword(form.email);
     const id = "c" + Date.now();
-    onAdd({ id, name: { en: form.name.trim(), uk: form.name.trim() }, shop: form.shop.trim(), email: form.email.trim(), password: pass, niches: [] });
+    onAdd({ id, name: { en: form.name.trim(), uk: form.name.trim() }, shop: form.shop.trim(), email: form.email.trim(), password: pass, niches: [], balance: 0, tx: [], autoRenew: true, notify: { issue: true, offers: true } });
     setCreated({ email: form.email.trim(), pass });
     setForm({ name: "", shop: "", email: "" });
   };
@@ -811,9 +1089,12 @@ function AdminView({
                     <b>{x.name[lang]}</b> <span className="nr-muted">· {x.shop}</span>
                     <span className="nr-small nr-muted nr-block">{x.niches.map((n) => nicheName(n, lang)).join(", ") || "—"}</span>
                   </span>
-                  <span className="nr-num">
+                  <span className="nr-num nr-right">
                     {f.money(price(x.niches.length))}
                     {a.perMonth}
+                    <span className={"nr-small nr-block " + (x.balance < price(x.niches.length) ? "nr-down" : "nr-muted")}>
+                      {a.balance} {f.money2(x.balance)}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -877,6 +1158,12 @@ function AdminView({
           <button className="nr-btn nr-btn--ghost" onClick={() => onNiches(c.id, [])}>
             {a.closeAll}
           </button>
+          <button className="nr-btn nr-btn--ghost" onClick={() => onCredit(c.id)}>
+            {a.credit}
+          </button>
+          <span className="nr-chip nr-num">
+            {a.balance}: {f.money2(c.balance)}
+          </span>
         </div>
       </Panel>
 
@@ -901,6 +1188,233 @@ function AdminView({
           </p>
         )}
       </Panel>
+    </div>
+  );
+}
+
+/* ---------------- Balance & billing ---------------- */
+function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+  return (
+    <label className="nr-toggle">
+      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className="nr-toggle__ui" aria-hidden="true" />
+      <span>
+        {label}
+        {hint && <span className="nr-small nr-muted nr-block">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
+function BillingView({ lang, client, onTopUp, onAutoRenew, onManage }: { lang: Lang; client: Client; onTopUp: () => void; onAutoRenew: (v: boolean) => void; onManage: () => void }) {
+  const t = nr[lang];
+  const b = t.billing;
+  const f = useFmt(lang);
+  const n = client.niches.length;
+  const regular = price(n);
+  const nowPrice = promoPrice(n);
+  const nextDate = f.date(nextCharge());
+  const months = regular > 0 ? Math.floor(client.balance / regular) : 0;
+  const low = client.autoRenew && n > 0 && client.balance < regular;
+  const label = (x: Tx) => (x.kind === "niche" && x.niche ? b.kinds.niche(nicheName(x.niche, lang)) : x.kind === "niche" ? "" : b.kinds[x.kind]);
+  return (
+    <div className="nr-stack">
+      <div className="nr-grid2">
+        <section id="nr-balance" className="nr-card nr-panel nr-balancecard">
+          <span className="nr-label">{b.balance}</span>
+          <b className="nr-balancecard__v nr-num">{f.money2(client.balance)}</b>
+          <p className="nr-muted nr-small">{n > 0 ? b.enough(months) : b.balanceSub}</p>
+          <div className="nr-row nr-wrap">
+            <button className="nr-btn" onClick={onTopUp}>
+              {b.topUp}
+            </button>
+          </div>
+          {low && <p className="nr-note nr-note--warn">{b.low(f.money2(regular - client.balance), nextDate)}</p>}
+        </section>
+        <section className="nr-card nr-panel">
+          <div className="nr-panel__head">
+            <h2 className="nr-h3">{b.sub}</h2>
+            <button className="nr-btn nr-btn--ghost nr-btn--sm" onClick={onManage}>
+              {b.manage}
+            </button>
+          </div>
+          <dl className="nr-bill">
+            <div>
+              <dt>{b.niches}</dt>
+              <dd>
+                <b>
+                  {n} / {NICHES.length}
+                </b>
+                <span className="nr-small nr-muted nr-block">{client.niches.map((k) => nicheName(k, lang)).join(", ") || "—"}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>{b.thisMonth}</dt>
+              <dd className="nr-num">
+                <b>{f.money2(nowPrice)}</b> {n > 0 && <s className="nr-muted">{f.money2(regular)}</s>}
+                {n > 0 && <span className="nr-badge nr-badge--low nr-ml">{b.promoApplied}</span>}
+              </dd>
+            </div>
+            <div>
+              <dt>{b.next}</dt>
+              <dd className="nr-num">
+                {client.autoRenew ? (
+                  <>
+                    <b>{f.money2(regular)}</b> · {b.nextOn(nextDate)}
+                  </>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
+          </dl>
+          <Toggle checked={client.autoRenew} onChange={onAutoRenew} label={b.autoRenew} hint={client.autoRenew ? b.autoRenewOn : b.autoRenewOff(nextDate)} />
+        </section>
+      </div>
+      <Panel id="history" title={b.history}>
+        <div className="nr-tablewrap">
+          <table className="nr-table nr-table--plain nr-table--tx">
+            <thead>
+              <tr>
+                <th scope="col">{b.cols.date}</th>
+                <th scope="col">{b.cols.what}</th>
+                <th scope="col" className="nr-right">
+                  {b.cols.amount}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {client.tx.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="nr-muted">
+                    —
+                  </td>
+                </tr>
+              ) : (
+                client.tx.map((x) => (
+                  <tr key={x.id}>
+                    <td className="nr-num nr-muted">{f.dateShort(x.date)}</td>
+                    <td>
+                      {label(x)}
+                      {x.promo && <span className="nr-badge nr-badge--low nr-ml">{b.promo}</span>}
+                    </td>
+                    <td className={"nr-num nr-right " + (x.amount > 0 ? "nr-up" : "")}>{f.signed(x.amount)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* ---------------- Account settings ---------------- */
+function SettingsView({ lang, client, clients, onSave, onSaved }: { lang: Lang; client: Client; clients: Client[]; onSave: (fn: (c: Client) => Client) => void; onSaved: (m: string) => void }) {
+  const t = nr[lang];
+  const s = t.settings;
+  const [prof, setProf] = useState({ name: client.name[lang], shop: client.shop, email: client.email });
+  const [profErr, setProfErr] = useState("");
+  const [pw, setPw] = useState({ cur: "", next: "", confirm: "" });
+  const [pwErr, setPwErr] = useState("");
+  const [pwOk, setPwOk] = useState(false);
+
+  const saveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = prof.email.trim();
+    if (!prof.name.trim() || !prof.shop.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setProfErr(s.required);
+    if (clients.some((c) => c.id !== client.id && c.email.toLowerCase() === email.toLowerCase())) return setProfErr(s.required);
+    setProfErr("");
+    onSave((c) => ({ ...c, name: { ...c.name, [lang]: prof.name.trim() }, shop: prof.shop.trim(), email }));
+    onSaved(s.saved);
+  };
+  const changePw = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwOk(false);
+    if (pw.cur !== client.password) return setPwErr(s.wrongCurrent);
+    if (pw.next.length < 8) return setPwErr(s.short);
+    if (pw.next !== pw.confirm) return setPwErr(s.mismatch);
+    setPwErr("");
+    onSave((c) => ({ ...c, password: pw.next }));
+    setPw({ cur: "", next: "", confirm: "" });
+    setPwOk(true);
+  };
+  return (
+    <div className="nr-stack nr-settings">
+      <div className="nr-grid2">
+        <Panel id="profile" title={s.profile} sub={s.profileSub}>
+          <form className="nr-form" onSubmit={saveProfile} noValidate>
+            <label className="nr-field">
+              <span>{t.admin.name}</span>
+              <input value={prof.name} onChange={(e) => setProf({ ...prof, name: e.target.value })} autoComplete="name" />
+            </label>
+            <label className="nr-field">
+              <span>{t.admin.shop}</span>
+              <input value={prof.shop} onChange={(e) => setProf({ ...prof, shop: e.target.value })} autoComplete="organization" />
+            </label>
+            <label className="nr-field">
+              <span>{t.admin.email}</span>
+              <input type="email" value={prof.email} onChange={(e) => setProf({ ...prof, email: e.target.value })} autoComplete="email" />
+            </label>
+            {profErr && (
+              <p className="nr-error" role="alert">
+                {profErr}
+              </p>
+            )}
+            <button className="nr-btn" type="submit">
+              {s.save}
+            </button>
+          </form>
+        </Panel>
+        <Panel id="password" title={s.security}>
+          <form className="nr-form" onSubmit={changePw} noValidate>
+            <label className="nr-field">
+              <span>{s.current}</span>
+              <input type="password" autoComplete="current-password" value={pw.cur} onChange={(e) => setPw({ ...pw, cur: e.target.value })} />
+            </label>
+            <label className="nr-field">
+              <span>{s.next}</span>
+              <input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+            </label>
+            <label className="nr-field">
+              <span>{s.confirm}</span>
+              <input type="password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
+            </label>
+            {pwErr && (
+              <p className="nr-error" role="alert">
+                {pwErr}
+              </p>
+            )}
+            {pwOk && (
+              <p className="nr-note" role="status">
+                {s.changed}
+              </p>
+            )}
+            <button className="nr-btn" type="submit">
+              {s.change}
+            </button>
+          </form>
+        </Panel>
+      </div>
+      <div className="nr-grid2">
+        <Panel id="notify" title={s.notify}>
+          <div className="nr-form">
+            <Toggle checked={client.notify.issue} onChange={(v) => onSave((c) => ({ ...c, notify: { ...c.notify, issue: v } }))} label={s.issue} />
+            <Toggle checked={client.notify.offers} onChange={(v) => onSave((c) => ({ ...c, notify: { ...c.notify, offers: v } }))} label={s.offers} />
+          </div>
+        </Panel>
+        <Panel id="lang" title={s.language}>
+          <div className="nr-row">
+            <a className={"nr-filter nr-filter--link"} aria-current={lang === "en" ? "true" : undefined} href="/niche-radar">
+              English
+            </a>
+            <a className={"nr-filter nr-filter--link"} aria-current={lang === "uk" ? "true" : undefined} href="/uk/niche-radar">
+              Українська
+            </a>
+          </div>
+        </Panel>
+      </div>
     </div>
   );
 }

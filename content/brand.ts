@@ -16,8 +16,8 @@ export const brandLine: L<string> = {
   uk: "MAKEITPRO — людське бачення. Виконання на базі AI.",
 };
 
-/** Put the real portrait at public/media/founder.jpg and set the path here. Until then an editorial placeholder is shown. */
-export const FOUNDER_PHOTO: string | undefined = undefined;
+/** Founder portrait (public/media/founder.webp, JPG copy for structured data). Set to undefined to show the placeholder. */
+export const FOUNDER_PHOTO: string | undefined = "/media/founder.webp";
 
 export const brand = {
   en: {
