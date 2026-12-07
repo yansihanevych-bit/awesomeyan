@@ -5,7 +5,7 @@ import { contacts, shared, ui } from "@/content/site";
 import { siblings } from "@/lib/content";
 import { href } from "@/lib/i18n";
 import { meta } from "@/lib/seo";
-import { Eyebrow, Lines, PageHero, abbr } from "./ui";
+import { Eyebrow, Lines, PageHero } from "./ui";
 import FaqSection from "./FaqSection";
 import { detailFaq } from "@/content/faq";
 import { LeadButton } from "./Lead";
@@ -56,18 +56,17 @@ export default function DetailPage({ entry, lang }: { entry: Entry; lang: Lang }
         }
       />
 
-      {/* tools marquee-like row */}
-      <section className="section--tight" style={{ borderTop: "1px solid var(--line)" }}>
-        <div className="wrap" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,2fr)", gap: 30, alignItems: "center" }}>
+      {/* platforms & tools row */}
+      <section className="section--tight stackrow">
+        <div className="wrap stackrow__in">
           <span className="mono muted">{u.detail.tools}</span>
-          <div className="tools" data-stagger="">
+          <ul className="stack" data-stagger="">
             {d.tools.map((t) => (
-              <span className="tool" key={t}>
-                <i>{abbr(t)}</i>
+              <li className="stack__item" key={t}>
                 {t}
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 

@@ -87,3 +87,12 @@ Every page renders an FAQ block plus `FAQPage` JSON-LD. Service/industry FAQs ar
 - Demo data and all business rules: `content/niche-radar.demo.ts` (replace with API responses later). Copy: `content/niche-radar.i18n.ts`.
 - Colours come only from site tokens (`app/[lang]/niche-radar/radar.css` maps roles to tokens; light theme derived with `color-mix`).
 - Demo access: anna@demo.shop / ihor@demo.shop / maryna@demo.shop (demo123), admin@radar.app / admin.
+
+
+## Niche Radar · Product check
+
+Client page “Product check” (`components/radar/ProductCheck.tsx`, logic in `content/niche-radar.check.ts`):
+100-buyer panel with objections, Van Westendorp price range, unit economics (break-even, year-1 model, payback, what-ifs),
+verdict, and offer re-test. The maths is real; the buyer panel is simulated in the prototype — in production each buyer
+is one AI call on the server. Billing: 1 free check per month, then $3 from the balance.
+Method adapted from Founder skill by Jake Schincariol (MIT) — see `THIRD_PARTY_NOTICES.md`.

@@ -223,7 +223,7 @@ export default async function Home({ params }: P) {
                   </span>
                 </Link>
               ))}
-            <div className="card toolcard" style={{ justifyContent: "center" }}>
+            <div className="card toolcard">
               <span className="mono muted">04</span>
               <h3 className="h4">{h.roi.title}</h3>
               <p>{h.roi.lede}</p>

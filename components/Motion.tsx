@@ -112,7 +112,10 @@ export default function Motion() {
           el.style.setProperty("--d", `${(i % 6) * 0.08}s`);
         });
       });
-      document.querySelectorAll("[data-reveal]:not([data-in]), [data-lines]:not([data-in])").forEach((el) => io.observe(el));
+      // while the first-visit preloader covers the page, start reveals only when it lifts
+      const observe = () => document.querySelectorAll("[data-reveal]:not([data-in]), [data-lines]:not([data-in])").forEach((el) => io.observe(el));
+      if (document.documentElement.classList.contains("pl-on")) window.addEventListener("pl:done", observe, { once: true });
+      else observe();
 
       if (reduced()) {
         document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = (el as HTMLElement).dataset.count!));

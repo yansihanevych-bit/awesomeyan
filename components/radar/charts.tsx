@@ -42,7 +42,7 @@ export interface Series {
 }
 
 /** Revenue dynamics: lines per niche, leader in bright accent, dashed marker on the selected week. One series → area. */
-export function LineChart({ series, xLabels, selected, fmtMoney, fmtPct, selectedLabel }: { series: Series[]; xLabels: string[]; selected: number; fmtMoney: (n: number) => string; fmtPct: (n: number) => string; selectedLabel: string }) {
+export function LineChart({ series, xLabels, selected, fmtMoney, fmtPct, selectedLabel, fromMin }: { series: Series[]; xLabels: string[]; selected: number; fmtMoney: (n: number) => string; fmtPct: (n: number) => string; selectedLabel: string; fromMin?: boolean }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const narrow = width < 520;
   const H = narrow ? 220 : 280;
@@ -52,11 +52,15 @@ export function LineChart({ series, xLabels, selected, fmtMoney, fmtPct, selecte
     padB = 30;
   const W = Math.max(width, 280);
   const all = series.flatMap((s) => s.values);
-  const max = Math.max(...all) * 1.08;
+  const hi = Math.max(...all);
+  const lo = fromMin ? Math.min(...all) : 0;
+  const pad = fromMin ? (hi - lo) * 0.12 || 5 : 0;
+  const max = fromMin ? hi + pad : hi * 1.08;
+  const min = fromMin ? Math.max(0, lo - pad) : 0;
   const n = xLabels.length;
   const x = (i: number) => padL + (i / (n - 1)) * (W - padL - padR);
-  const y = (v: number) => padT + (1 - v / max) * (H - padT - padB);
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
+  const y = (v: number) => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => min + t * (max - min));
   const step = narrow ? 2 : 1;
   const single = series.length === 1;
   // keep end labels from overlapping
